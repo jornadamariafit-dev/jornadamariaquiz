@@ -21,6 +21,51 @@ button{font:inherit;color:inherit}
 </style>
 </head>
 <body>
+<button id="ck-open" type="button" style="position:fixed;right:4px;top:3px;z-index:42;border:0;background:#fbf4ec;color:#784052;font-size:11px;cursor:pointer">Cookies</button>
+<!-- BANNER DE COOKIES -->
+<div id="ck" hidden role="dialog" aria-label="Cookies" style="position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 50; max-width: 560px; margin: 0 auto; background: #2E2424; color: #FBF6F1; border-radius: 18px; padding: 18px 20px; box-shadow: 0 20px 40px rgba(0,0,0,.25); font-family: Poppins, system-ui, sans-serif; font-size: 14px; line-height: 1.5">
+<p style="margin: 0 0 14px">Aceitas cookies da Meta para medir anúncios, do Google Analytics para analisar visitas e do Microsoft Clarity para gravar a navegação na oferta final? Podes recusar e continuar.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button id="ck-no" type="button" style="flex: 1 1 140px; min-height: 44px; border-radius: 999px; border: 1px solid #CDBFBA; background: transparent; color: #FBF6F1; font: 600 14px Poppins, system-ui, sans-serif; cursor: pointer">Recusar</button>
+<button id="ck-yes" type="button" style="flex: 1 1 140px; min-height: 44px; border-radius: 999px; border: 0; background: #A8455A; color: #FFFFFF; font: 600 14px Poppins, system-ui, sans-serif; cursor: pointer">Aceitar</button>
+</div>
+</div>
+<script>
+{
+  /* IDs de tracking (copiados do teu site atual) */
+  var PIXEL_ID = '1352402392905843', GA_ID = 'G-0GC7KYKW0Q', CLARITY_ID = 'xh815miiku';
+  var KEY = 'jm_quiz_v2', ck = document.getElementById('ck');
+  function getC() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function setC(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+  function loadTracking() {
+    if (window.__jmTracking) return; window.__jmTracking = true;
+    /* Meta Pixel */
+    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+    fbq('set','autoConfig',false,PIXEL_ID); fbq('init', PIXEL_ID); fbq('track', 'PageView');
+    /* Google Analytics 4 */
+    var g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID; document.head.appendChild(g);
+    window.dataLayer = window.dataLayer || []; window.gtag = function(){ dataLayer.push(arguments); };
+    gtag('js', new Date()); gtag('config', GA_ID, {allow_google_signals:false,allow_ad_personalization_signals:false});
+
+    if (window.jmOffer) window.jmOffer();
+  }
+  window.jmClarity = function(){
+    if(!window.__jmTracking) return;
+    if(window.clarity){window.clarity('start');return;}
+
+    (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,'clarity','script',CLARITY_ID);
+  }
+  var choice = getC();
+  if(choice==='yes') loadTracking(); else if(choice!=='no') ck.hidden=false;
+  document.getElementById('ck-yes').onclick=()=>{setC('yes');ck.hidden=true;loadTracking()};
+  document.getElementById('ck-no').onclick=()=>{
+    setC('no');ck.hidden=true;
+    if(window.__jmTracking){window.fbq('consent','revoke');window['ga-disable-'+GA_ID]=true;if(window.clarity)window.clarity('stop');location.reload()}
+  };
+  document.getElementById('ck-open').onclick=()=>{ck.hidden=false};
+}
+</script>
+
 <style>
 #app{height:100dvh;display:flex;flex-direction:column;max-width:32rem;margin:0 auto;overflow:hidden;background:var(--bg)}
 #top{flex-shrink:0;padding:12px 16px 8px;background:var(--bg)}
@@ -60,7 +105,7 @@ h1.q{font-size:21px;line-height:1.3;font-weight:700;text-align:center;margin:6px
 .big-e{font-size:52px;text-align:center;line-height:1;margin-top:8px}
 .note{font-size:11px;color:var(--muted);text-align:center}
 </style>
-<div id="app">
+<div id="app" data-clarity-mask="true">
   <div id="top" hidden>
     <div class="row"><button id="back" aria-label="Voltar">‹</button><div class="logo">JORNADA <b>Maria</b></div></div>
     <div class="bar"><i id="prog" style="width:0"></i></div>
@@ -214,11 +259,19 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const nm = (suffix) => S.name ? `<span class="hl">${esc(S.name)}</span>${suffix}` : '';
 const Nm = (txt) => S.name ? `<span class="hl">${esc(S.name)}</span>, ${txt}` : txt.charAt(0).toUpperCase() + txt.slice(1);
 
-/* Tracking: dispara no Pixel da Meta se estiver instalado na página */
 function track(ev, data) {
-  try { if (window.fbq) { ['ViewContent','InitiateCheckout','Lead'].includes(ev) ? fbq('track', ev, data||{}) : fbq('trackCustom', ev, data||{}); } } catch (e) {}
-  try { console.debug('[quiz]', ev, data||''); } catch (e) {}
+  if(!window.__jmTracking) return;
+  const name = {ViewContent:'view_item',InitiateCheckout:'begin_checkout'}[ev];
+  if(!name) return;
+  const fields={currency:data.currency,value:data.value};
+  window.fbq('track',ev,fields);
+  window.gtag('event',name,{...fields,items:[{item_name:'Jornada Maria',price:data.value,quantity:1}]});
 }
+window.jmOffer=()=>{
+  if(page!==28 || !window.__jmTracking)return;
+  track('ViewContent',{value:17.99,currency:'EUR'});
+  window.jmClarity();
+};
 function checkoutUrl() {
   try {
     const u = new URL(CHECKOUT), q = new URLSearchParams(location.search);
@@ -228,6 +281,7 @@ function checkoutUrl() {
 }
 
 function go(n) {
+  if(page===28 && n!==28 && window.clarity)window.clarity('stop');
   timers.forEach(clearTimeout); timers = [];
   page = Math.max(1, Math.min(TOTAL, n));
   const show = page > 1;
@@ -237,7 +291,6 @@ function go(n) {
   view.scrollTop = 0;
   if (A[page]) A[page]();
   try { history.replaceState(null, '', '#p' + page); } catch (e) {}
-  track('QuizStep', {step: page});
 }
 const next = () => go(page + 1);
 const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -266,7 +319,6 @@ view.addEventListener('click', e => {
       view.querySelectorAll(`.opt[data-k="${k}"]`).forEach(x => x.classList.toggle('sel', x === b));
       later(next, 300);
     }
-    track('QuizAnswer', {step: page, key: k, value: String(S[k])});
     return;
   }
   const t = e.target.closest('[data-go]');
@@ -538,7 +590,7 @@ const A = {
     later(next, its.length * 1100 + 600);
   },
   28() {
-    track('ViewContent', {content_name: 'Jornada Maria', value: 17.99, currency: 'EUR'});
+    window.jmOffer();
     document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => track('InitiateCheckout', {value: 17.99, currency: 'EUR'})));
   }
 };
