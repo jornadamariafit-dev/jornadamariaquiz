@@ -6,7 +6,7 @@
 <title>Jornada Maria — Quiz</title>
 <meta name="claude:search" content="Quiz funil de 28 passos para a Jornada Maria, um método de hábitos para mulheres que querem emagrecer sem dietas radicais. A pessoa responde a perguntas sobre idade, corpo, rotina e objetivos, vê uma análise personalizada e chega à página de oferta. Visual mobile em tons creme e rosa, com barra de progresso, opções em cartões e botões verdes. Também conhecido como quiz funnel ou landing page quiz.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Playfair+Display:wght@500;600&family=Caveat:wght@600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light;--bg:#FBF4EC;--fg:#3A2E2A;--card:#fff;--coral:#A8455B;--coral2:#C25A72;--pes:#F6DFE3;--bege:#EBDCD2;--muted:#8B7A72;--mut-bg:#F4E9E1;--green:#28A960;--green-h:#22904F}
 *{box-sizing:border-box;min-width:0}
@@ -31,39 +31,154 @@ button{font:inherit;color:inherit}
 </div>
 </div>
 <script>
-{
-  /* IDs de tracking (copiados do teu site atual) */
-  var PIXEL_ID = '1352402392905843', GA_ID = 'G-0GC7KYKW0Q', CLARITY_ID = 'xh815miiku';
-  var KEY = 'jm_quiz_v2', ck = document.getElementById('ck');
-  function getC() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  function setC(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
-  function loadTracking() {
-    if (window.__jmTracking) return; window.__jmTracking = true;
-    /* Meta Pixel */
-    !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-    fbq('set','autoConfig',false,PIXEL_ID); fbq('init', PIXEL_ID); fbq('track', 'PageView');
-    /* Google Analytics 4 */
-    var g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID; document.head.appendChild(g);
-    window.dataLayer = window.dataLayer || []; window.gtag = function(){ dataLayer.push(arguments); };
-    gtag('js', new Date()); gtag('config', GA_ID, {allow_google_signals:false,allow_ad_personalization_signals:false});
-
-    if (window.jmOffer) window.jmOffer();
+/* JM tracking 2026-12-25. O checkout da Hotmart é a única origem de
+   InitiateCheckout e Purchase na Meta. O GA4 mede a ida para o checkout. */
+(() => {
+  'use strict';
+  const lp = 'quiz', quiz = lp === 'quiz';
+  const pixel = '1352402392905843', ga = 'G-0GC7KYKW0Q', clarity = 'xh815miiku';
+  const key = quiz ? 'jm_quiz_v2' : 'jm_cookies';
+  const product = 'W106576380L', price = 17.99;
+  const checkout = 'https://pay.hotmart.com/' + product + '?checkoutMode=10';
+  const banner = document.getElementById('ck');
+  const get = () => { try { return localStorage.getItem(key); } catch { return null; } };
+  const safe = fn => { try { fn(); } catch { /* Uma integração não bloqueia as restantes. */ } };
+  let granted = false, started = false, offerSeen = false, recording = false;
+  let lastClick = -Infinity, pending = false;
+  const params = new URLSearchParams(location.search);
+  const utms = ['utm_source','utm_medium','utm_campaign','utm_content','utm_term',
+    'utm_id','utm_source_platform','utm_creative_format','utm_marketing_tactic'];
+  const keys = [...utms,'fbclid','sck','src'];
+  const attr = new Map();
+  for (const [k,v] of params) {
+    const name = k.toLowerCase();
+    if (keys.includes(name) && v.trim() && !attr.has(name)) attr.set(name, v);
   }
-  window.jmClarity = function(){
-    if(!window.__jmTracking) return;
-    if(window.clarity){window.clarity('start');return;}
 
-    (function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,'clarity','script',CLARITY_ID);
+  function checkoutURL() {
+    const url = new URL(checkout);
+    if (!granted) return url.href;
+    attr.forEach((v,k) => url.searchParams.set(k,v));
+    if (!attr.has('sck')) {
+      const code = [lp,attr.get('utm_source'),attr.get('utm_content'),attr.get('utm_campaign')]
+        .filter(Boolean).join('|').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+        .replace(/[^A-Za-z0-9|-]+/g,'-').slice(0,30).replace(/[|-]+$/,'');
+      url.searchParams.set('sck',code);
+    }
+    return url.href;
   }
-  var choice = getC();
-  if(choice==='yes') loadTracking(); else if(choice!=='no') ck.hidden=false;
-  document.getElementById('ck-yes').onclick=()=>{setC('yes');ck.hidden=true;loadTracking()};
-  document.getElementById('ck-no').onclick=()=>{
-    setC('no');ck.hidden=true;
-    if(window.__jmTracking){window.fbq('consent','revoke');window['ga-disable-'+GA_ID]=true;if(window.clarity)window.clarity('stop');location.reload()}
-  };
-  document.getElementById('ck-open').onclick=()=>{ck.hidden=false};
-}
+  function refreshLinks() {
+    const href = checkoutURL();
+    document.querySelectorAll('a[data-jm-checkout]').forEach(a => { a.href = href; });
+  }
+  function load(src) {
+    const s = document.createElement('script');
+    s.async = true; s.src = src; document.head.appendChild(s);
+  }
+  function analytics(name, extras = {}) {
+    if (!granted || typeof window.gtag !== 'function') return;
+    window.gtag('event',name,{
+      send_to:ga, currency:'EUR', value:price, landing_variant:lp,
+      items:[{item_id:product,item_name:'Jornada Maria',price,quantity:1}],
+      ...extras
+    });
+  }
+  function offer() {
+    if (!granted || (quiz && !document.querySelector('#view a[data-jm-checkout]'))) return;
+    if (!offerSeen) {
+      offerSeen = true;
+      safe(() => window.fbq('track','ViewContent'));
+      safe(() => analytics('view_item'));
+    }
+    if (!recording) safe(() => {
+      recording = true;
+      if (window.clarity) { window.clarity('start'); return; }
+      const c = window.clarity = function(){ (c.q = c.q || []).push(arguments); };
+      load('https://www.clarity.ms/tag/'+clarity);
+    });
+  }
+  function stopRecording() {
+    if (recording && window.clarity) safe(() => window.clarity('stop'));
+    recording = false;
+  }
+  function start() {
+    if (!granted || started) return;
+    started = true;
+    safe(() => {
+      if (!window.fbq) {
+        const f = window.fbq = function(){ f.callMethod ? f.callMethod.apply(f,arguments) : f.queue.push(arguments); };
+        if (!window._fbq) window._fbq = f;
+        f.push = f; f.loaded = true; f.version = '2.0'; f.queue = [];
+        load('https://connect.facebook.net/en_US/fbevents.js');
+      }
+      window.fbq('set','autoConfig',false,pixel);
+      window.fbq('init',pixel);
+      window.fbq('track','PageView');
+    });
+    safe(() => {
+      const layer = window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function(){ layer.push(arguments); };
+      window.gtag('js',new Date());
+      const page = new URL(location.pathname,location.origin);
+      for (const k of utms) if (attr.has(k)) page.searchParams.set(k,attr.get(k));
+      window.gtag('config',ga,{page_location:page.href, landing_variant:lp,
+        allow_google_signals:false,allow_ad_personalization_signals:false});
+      load('https://www.googletagmanager.com/gtag/js?id='+ga);
+    });
+    offer();
+  }
+  function choose(choice, persist) {
+    if (persist) safe(() => localStorage.setItem(key,choice));
+    granted = choice === 'yes';
+    banner.hidden = granted || choice === 'no';
+    refreshLinks();
+    if (granted) start();
+    else if (started) {
+      window['ga-disable-'+ga] = true;
+      safe(() => window.fbq('consent','revoke'));
+      stopRecording();
+      if (get() !== 'yes') location.reload();
+    }
+  }
+  document.getElementById('ck-yes').onclick = () => choose('yes',true);
+  document.getElementById('ck-no').onclick = () => choose('no',true);
+  document.getElementById('ck-open').onclick = e => { e.preventDefault(); banner.hidden = false; };
+  window.addEventListener('storage',e => { if (e.key === key || e.key === null) choose(get(),false); });
+  window.addEventListener('pageshow',e => {
+    pending = false; lastClick = -Infinity;
+    if (e.persisted) { const choice = get(); if (choice !== null) choose(choice,false); }
+  });
+  document.addEventListener('click',e => {
+    const a = e.target.closest && e.target.closest('a[data-jm-checkout]');
+    if (!a || e.defaultPrevented || e.button !== 0) return;
+    const dest = checkoutURL();
+    a.href = dest;
+    if (!granted) return;
+    const now = performance.now();
+    if (pending || now - lastClick < 800) { e.preventDefault(); return; }
+    lastClick = now;
+    const sameTab = !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey &&
+      (!a.target || a.target === '_self') && !a.hasAttribute('download');
+    if (!sameTab || typeof window.gtag !== 'function') {
+      safe(() => analytics('begin_checkout'));
+      return;
+    }
+    e.preventDefault();
+    let done = false;
+    pending = true;
+    const go = () => {
+      if (done) return;
+      done = true; pending = false; clearTimeout(timer);
+      location.assign(granted ? dest : checkout);
+    };
+    const timer = setTimeout(go,350);
+    try { analytics('begin_checkout',{event_callback:go,event_timeout:300}); }
+    catch { go(); }
+  });
+  window.jmTracking = {offer,stopRecording,refreshLinks};
+  document.addEventListener('DOMContentLoaded',refreshLinks,{once:true});
+  choose(get(),false);
+})();
 </script>
 
 <style>
@@ -259,29 +374,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const nm = (suffix) => S.name ? `<span class="hl">${esc(S.name)}</span>${suffix}` : '';
 const Nm = (txt) => S.name ? `<span class="hl">${esc(S.name)}</span>, ${txt}` : txt.charAt(0).toUpperCase() + txt.slice(1);
 
-function track(ev, data) {
-  if(!window.__jmTracking) return;
-  const name = {ViewContent:'view_item',InitiateCheckout:'begin_checkout'}[ev];
-  if(!name) return;
-  const fields={currency:data.currency,value:data.value};
-  window.fbq('track',ev,fields);
-  window.gtag('event',name,{...fields,items:[{item_name:'Jornada Maria',price:data.value,quantity:1}]});
-}
-window.jmOffer=()=>{
-  if(page!==28 || !window.__jmTracking)return;
-  track('ViewContent',{value:17.99,currency:'EUR'});
-  window.jmClarity();
-};
-function checkoutUrl() {
-  try {
-    const u = new URL(CHECKOUT), q = new URLSearchParams(location.search);
-    q.forEach((v, k) => { if (/^utm_|^fbclid$|^src$|^sck$/.test(k)) u.searchParams.set(k, v); });
-    return u.toString();
-  } catch (e) { return CHECKOUT; }
-}
-
 function go(n) {
-  if(page===28 && n!==28 && window.clarity)window.clarity('stop');
+  if(page===28 && n!==28 && window.jmTracking) window.jmTracking.stopRecording();
   timers.forEach(clearTimeout); timers = [];
   page = Math.max(1, Math.min(TOTAL, n));
   const show = page > 1;
@@ -515,7 +609,7 @@ const P = [
 () => `<div class="pg info"><div class="big-e">✨</div><h2>${Nm('a tua Jornada de 21 dias está pronta!')}</h2><div class="arrow">⬇️</div>
   <div class="ld" style="text-align:left">${['A montar a tua rotina de 21 dias','A personalizar a tua Jornada','A organizar receitas e hábitos','A preparar os teus bónus','Rotina pronta'].map(t => `<div class="it"><span class="ic">◻️</span><b>${t}</b></div>`).join('')}</div></div>`,
 /* 28 — oferta */
-() => { const url = checkoutUrl();
+() => { const url = CHECKOUT;
   return `<div class="scar">🌸 Vagas limitadas nesta edição da Jornada Maria</div><div class="off">
   <div><h1>${Nm('a tua rotina de 21 dias da Jornada Maria foi gerada com sucesso')}</h1>
   <p class="note" style="font-size:13px;margin-top:8px">Foi criada com base nas tuas respostas. Não saias desta página para não a perderes.</p></div>
@@ -531,11 +625,11 @@ const P = [
     ${['Guia Jornada Maria completo','Plano de hábitos alimentares equilibrados','Rotina de 21 dias passo a passo','Acesso imediato e vitalício'].map(t => `<div class="row">✅ ${t}</div>`).join('')}
     ${['Checklist "Corpo & Mente"','Registo de progresso','Plano de hábitos diários'].map(t => `<div class="row">🎁 BÓNUS: ${t}</div>`).join('')}
     <div class="price"><s>DE 35€</s><span>POR APENAS</span><span class="p">17,99€</span><span class="note">Pagamento único · acesso imediato e vitalício</span></div>
-    <a class="btn g" href="${url}" data-cta>QUERO COMEÇAR 🥰</a></div>
+    <a class="btn g" href="${url}" data-cta data-jm-checkout>QUERO COMEÇAR 🥰</a></div>
   <div class="gar"><div class="seal"><span>GARANTIA<b>30</b>DIAS</span></div><div><b>Satisfação garantida, sem risco</b>
     <p>Se nos primeiros 30 dias sentires que a Jornada Maria não é para ti, escreve-nos e devolvemos o teu investimento — sem perguntas, sem burocracia.</p></div></div>
   <div style="display:flex;flex-direction:column;gap:8px"><b class="center">❓ Perguntas frequentes</b>${FAQ.map(f => `<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('')}</div>
-  <a class="btn g" href="${url}" data-cta>QUERO COMEÇAR AGORA! 🔥</a>
+  <a class="btn g" href="${url}" data-cta data-jm-checkout>QUERO COMEÇAR AGORA! 🔥</a>
   <p class="note">🔒 Pagamento 100% seguro · Os teus dados estão protegidos</p>
   <p class="foot">© 2026 Jornada Maria.</p>
   </div>`; }
@@ -590,8 +684,10 @@ const A = {
     later(next, its.length * 1100 + 600);
   },
   28() {
-    window.jmOffer();
-    document.querySelectorAll('[data-cta]').forEach(a => a.addEventListener('click', () => track('InitiateCheckout', {value: 17.99, currency: 'EUR'})));
+    if (window.jmTracking) {
+      window.jmTracking.refreshLinks();
+      window.jmTracking.offer();
+    }
   }
 };
 
